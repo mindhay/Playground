@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#4FC3F7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Playground">
+<title>Playground Tracker</title>
+<!-- manifest di-inject via JS setelah halaman load -->
+<link id="manifest-link" rel="manifest">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ===================== VARIABLES ===================== */
+:root {
+  --bg:#F0F6FF; --surface:#fff; --surface2:#F7FBFF; --border:#E2EEF9;
+  --primary:#4FC3F7; --primary-dark:#0288D1;
+  --green:#66BB6A; --orange:#FFA06A; --red:#EF5350;
+  --text:#1A2E45; --text2:#5A7A9A; --text3:#9BB5CC;
+  --sh:0 4px 20px rgba(74,144,226,.12); --sh2:0 8px 40px rgba(74,144,226,.18);
+  --r:20px; --rs:12px; --navh:72px;
+  --spring:.3s cubic-bezier(.34,1.56,.64,1);
+}
+[data-theme=dark]{
+  --bg:#0D1B2A; --surface:#152232; --surface2:#1A2B3C; --border:#1E3045;
+  --text:#E8F4FF; --text2:#7BA5C5; --text3:#3D6080;
+  --sh:0 4px 20px rgba(0,0,0,.4); --sh2:0 8px 40px rgba(0,0,0,.5);
+}
+
+/* ===================== RESET ===================== */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);transition:background .4s,color .4s}
+
+/* ===================== SHELL ===================== */
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:480px;margin:0 auto;position:relative;overflow:hidden}
+
+/* ===================== PAGES ===================== */
+.page{flex:1;overflow-y:auto;overflow-x:hidden;padding:20px 18px calc(var(--navh) + 20px);display:none;animation:fadeUp .3s ease forwards;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.page::-webkit-scrollbar{display:none}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===================== NAV ===================== */
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:var(--navh);background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;box-shadow:0 -4px 24px rgba(0,0,0,.06);z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+.nb{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 18px;border:none;background:none;cursor:pointer;color:var(--text3);font-family:'DM Sans',sans-serif;border-radius:16px;transition:all .2s}
+.nb svg{width:22px;height:22px;transition:all .25s}
+.nb span{font-size:11px;font-weight:600;transition:all .25s}
+.nb.active{color:var(--primary-dark)}
+.nb.active svg{transform:scale(1.1)}
+.ndot{width:5px;height:5px;border-radius:50%;background:var(--primary-dark);opacity:0;transition:opacity .2s;margin-top:-1px}
+.nb.active .ndot{opacity:1}
+
+/* ===================== HOME ===================== */
+.total-card{background:linear-gradient(135deg,#B3E5FC,#E1F5FE);border-radius:var(--r);padding:28px 24px;text-align:center;margin-bottom:16px;box-shadow:var(--sh);position:relative;overflow:hidden}
+[data-theme=dark] .total-card{background:linear-gradient(135deg,#0D4A6B,#0A2D4A)}
+.total-card::before,.total-card::after{content:'';position:absolute;border-radius:50%;background:rgba(255,255,255,.12)}
+.total-card::before{top:-30px;right:-30px;width:110px;height:110px}
+.total-card::after{bottom:-20px;left:-20px;width:70px;height:70px}
+.tlabel{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--primary-dark);text-transform:uppercase;margin-bottom:6px;opacity:.8}
+.tamount{font-family:'Nunito',sans-serif;font-size:42px;font-weight:900;color:var(--text);letter-spacing:-1px;line-height:1;transition:all .3s}
+.tamount.bump{animation:bump .3s ease}
+@keyframes bump{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+
+.cust-card{background:var(--surface);border-radius:var(--r);padding:14px 20px;display:flex;align-items:center;gap:14px;margin-bottom:20px;box-shadow:var(--sh);border:1px solid var(--border)}
+.cavatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#FFD54F,#FF8A65);display:flex;align-items:center;justify-content:center;font-size:22px;position:relative;flex-shrink:0}
+.cbadge{position:absolute;top:-2px;right:-4px;background:var(--red);color:#fff;font-size:9px;font-weight:800;border-radius:10px;padding:1px 5px;font-family:'Nunito',sans-serif;min-width:18px;text-align:center}
+.cinfo .clabel{font-size:11px;color:var(--text3);font-weight:600;letter-spacing:1px;text-transform:uppercase}
+.cinfo .ccount{font-family:'Nunito',sans-serif;font-size:22px;font-weight:900;color:var(--text)}
+.creset{margin-left:auto;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--primary-dark);cursor:pointer;font-family:'DM Sans',sans-serif}
+
+.money-btns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.mbtn{border:none;border-radius:var(--r);padding:30px 16px;cursor:pointer;font-family:'Nunito',sans-serif;font-size:20px;font-weight:800;color:#fff;transition:all var(--spring);box-shadow:var(--sh);position:relative;overflow:hidden}
+.mbtn:active{transform:scale(.95)}
+.mbtn.g{background:linear-gradient(135deg,#66BB6A,#43A047);box-shadow:0 8px 25px rgba(102,187,106,.4)}
+.mbtn.o{background:linear-gradient(135deg,#FFA06A,#FF7043);box-shadow:0 8px 25px rgba(255,112,67,.4)}
+.mbl{font-size:11px;font-weight:600;opacity:.8;display:block;margin-bottom:4px}
+.mbc{font-size:12px;opacity:.7;display:block;margin-top:4px}
+
+.elec-btn{width:100%;border:2px dashed #FFB300;background:rgba(255,179,0,.08);color:#F57C00;border-radius:var(--rs);padding:14px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;margin-bottom:16px}
+.elec-btn:active{transform:scale(.98);background:rgba(255,179,0,.15)}
+
+.cetak-btn{width:100%;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;border:none;border-radius:var(--r);padding:18px;font-family:'Nunito',sans-serif;font-size:17px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 25px rgba(79,195,247,.4);transition:all var(--spring)}
+.cetak-btn:active{transform:scale(.97)}
+
+/* ===================== BILL ===================== */
+.ptitle{font-family:'Nunito',sans-serif;font-size:26px;font-weight:900;color:var(--text);margin-bottom:20px;letter-spacing:-.5px}
+.dheader{background:linear-gradient(135deg,#B3E5FC,#E1F5FE);border-radius:var(--rs);padding:12px 16px;text-align:center;font-family:'Nunito',sans-serif;font-weight:800;color:var(--primary-dark);margin-bottom:12px;font-size:15px}
+[data-theme=dark] .dheader{background:linear-gradient(135deg,#0D4A6B,#0A2D4A);color:#4FC3F7}
+.twrap{background:var(--surface);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);margin-bottom:12px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{background:var(--surface2);padding:10px 8px;text-align:left;font-weight:700;color:var(--text2);font-size:11px;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody td{padding:10px 8px;border-bottom:1px solid var(--border);color:var(--text);white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:nth-child(even) td{background:var(--surface2)}
+.tdb{font-weight:700;color:var(--primary-dark)}
+.omset-card{background:linear-gradient(135deg,#C8E6C9,#E8F5E9);border-radius:var(--rs);padding:14px 18px;font-family:'Nunito',sans-serif;font-weight:800;color:#2E7D32;font-size:14px;margin-bottom:18px}
+[data-theme=dark] .omset-card{background:linear-gradient(135deg,#1B3A1E,#0F2212);color:#66BB6A}
+.stitle{font-family:'Nunito',sans-serif;font-weight:800;font-size:16px;color:var(--text);margin-bottom:12px}
+.exp-card{background:var(--surface);border-radius:var(--rs);padding:14px 18px;font-family:'Nunito',sans-serif;font-weight:700;color:var(--text);font-size:14px;margin-top:12px;border:1px solid var(--border);box-shadow:var(--sh)}
+.empty{text-align:center;padding:50px 20px;color:var(--text3)}
+.empty .ei{font-size:50px;margin-bottom:12px}
+.empty p{font-size:14px;font-weight:500;line-height:1.6}
+
+/* ===================== CHART ===================== */
+.chart-box{background:var(--surface);border-radius:var(--r);padding:16px;box-shadow:var(--sh);margin-bottom:16px;border:1px solid var(--border);position:relative;overflow:hidden}
+.stats-card{background:linear-gradient(135deg,#E1F5FE,#B3E5FC);border-radius:var(--r);padding:20px;box-shadow:var(--sh)}
+[data-theme=dark] .stats-card{background:linear-gradient(135deg,#0A2D4A,#0D4A6B)}
+.srow{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.25);font-size:14px}
+.srow:last-child{border-bottom:none;padding-bottom:0}
+.slbl{color:var(--text2);font-weight:600}
+.sval{font-family:'Nunito',sans-serif;font-weight:800;color:var(--text)}
+.sval.up{color:#2E7D32}
+.sval.dn{color:var(--red)}
+.ctip{position:absolute;background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:12px 14px;font-size:12px;color:var(--text);box-shadow:var(--sh2);pointer-events:none;z-index:10;min-width:150px;display:none}
+.ctip.show{display:block}
+.ctip .ctt{font-family:'Nunito',sans-serif;font-weight:800;font-size:13px;margin-bottom:8px;color:var(--primary-dark)}
+.ctip .cr{display:flex;justify-content:space-between;gap:16px;margin-bottom:4px}
+.ctip .cr:last-child{margin-bottom:0}
+.nodatamsg{text-align:center;padding:20px;color:var(--text3);font-size:13px}
+
+/* ===================== SETTINGS ===================== */
+.ssec{background:var(--surface);border-radius:var(--r);padding:20px;margin-bottom:14px;box-shadow:var(--sh);border:1px solid var(--border)}
+.ssec h3{font-family:'Nunito',sans-serif;font-weight:800;font-size:15px;color:var(--text);margin-bottom:14px}
+.irow{display:flex;gap:10px;align-items:center}
+.sinput{flex:1;border:1.5px solid var(--border);background:var(--bg);color:var(--text);border-radius:var(--rs);padding:12px 14px;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border .2s}
+.sinput:focus{border-color:var(--primary)}
+.sbtn{background:var(--primary-dark);color:#fff;border:none;border-radius:var(--rs);padding:12px 18px;font-weight:700;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap;transition:all .2s}
+.sbtn:active{transform:scale(.95)}
+.ipreview{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#4FC3F7,#0288D1);display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden;flex-shrink:0}
+.ipreview img{width:100%;height:100%;object-fit:cover}
+.trow{display:flex;align-items:center;justify-content:space-between}
+.tlbl2{font-size:14px;color:var(--text2)}
+.toggle{width:52px;height:28px;background:var(--border);border-radius:20px;position:relative;cursor:pointer;transition:background .3s;flex-shrink:0}
+.toggle.on{background:var(--primary-dark)}
+.toggle::after{content:'';position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .3s cubic-bezier(.34,1.56,.64,1);box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.toggle.on::after{transform:translateX(24px)}
+.expbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.ebtn{border:none;border-radius:var(--rs);padding:14px 12px;font-family:'Nunito',sans-serif;font-weight:700;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s}
+.ebtn:active{transform:scale(.95)}
+.ebtn.pdf{background:#1976D2;color:#fff}
+.ebtn.xls{background:#388E3C;color:#fff}
+.rbtn{width:100%;background:linear-gradient(135deg,#EF5350,#E53935);color:#fff;border:none;border-radius:var(--rs);padding:16px;font-family:'Nunito',sans-serif;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 6px 20px rgba(239,83,80,.4);transition:all .2s}
+.rbtn:active{transform:scale(.98)}
+
+/* ===================== MODAL ===================== */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(4px)}
+.overlay.show{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border-radius:var(--r);padding:28px 24px;width:100%;max-width:360px;transform:scale(.9) translateY(20px);transition:all .3s cubic-bezier(.34,1.56,.64,1);box-shadow:var(--sh2)}
+.overlay.show .modal{transform:scale(1) translateY(0)}
+.modal h3{font-family:'Nunito',sans-serif;font-weight:900;font-size:20px;color:var(--text);margin-bottom:10px}
+.modal p{font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:20px}
+.mbtns{display:flex;gap:10px}
+.mbtns button{flex:1;border:none;border-radius:var(--rs);padding:14px;font-family:'Nunito',sans-serif;font-weight:700;font-size:14px;cursor:pointer;transition:all .2s}
+.mbtns button:active{transform:scale(.96)}
+.bc{background:var(--bg);color:var(--text2)}
+.br{background:var(--red);color:#fff}
+.bg{background:var(--green);color:#fff}
+.bdtl{background:var(--bg);border-radius:var(--rs);padding:14px;margin-bottom:16px;border:1px solid var(--border)}
+.bdr{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:13px}
+.bdr .l{color:var(--text2);font-weight:500}
+.bdr .v{font-weight:700;color:var(--text);font-family:'Nunito',sans-serif}
+.bdr.tot .v{color:var(--primary-dark);font-size:15px}
+.qwrap{display:flex;align-items:center;gap:12px}
+.qbtn{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--border);background:var(--bg);color:var(--text);font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:700;transition:all .2s}
+.qbtn:active{transform:scale(.9);background:var(--primary);color:#fff;border-color:var(--primary)}
+#billQty{font-family:'Nunito',sans-serif;font-weight:800;font-size:20px;min-width:32px;text-align:center}
+
+/* ===================== TOAST ===================== */
+.toast{position:fixed;bottom:calc(var(--navh) + 16px);left:50%;transform:translateX(-50%) translateY(20px);background:#1A2E45;color:#fff;padding:12px 22px;border-radius:30px;font-size:13px;font-weight:600;z-index:300;opacity:0;transition:all .3s;white-space:nowrap;max-width:90%;text-align:center;pointer-events:none}
+[data-theme=dark] .toast{background:#E8F4FF;color:#1A2E45}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ===================== INSTALL BANNER ===================== */
+.ibanner{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;flex-shrink:0}
+.ibanner button{margin-left:auto;background:rgba(255,255,255,.25);border:none;color:#fff;border-radius:20px;padding:6px 14px;font-weight:700;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif}
+.hidden{display:none!important}
+
+/* ===================== RIPPLE ===================== */
+@keyframes ripple{from{transform:scale(0);opacity:.4}to{transform:scale(4);opacity:0}}
+.rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);width:50px;height:50px;margin:-25px 0 0 -25px;animation:ripple .6s linear;pointer-events:none}
+</style>
+</head>
+<body>
+
+<!-- ADD TO HOME SCREEN BANNER -->
+<div id="ibanner" class="ibanner hidden">
+  <span>📱</span><span id="ibannerText">Tambahkan ke layar utama HP!</span>
+  <button id="ibtn">Install</button>
+</div>
+
+<!-- MODAL ADD TO HOME -->
+<div class="overlay" id="mInstall">
+  <div class="modal" style="max-width:340px">
+    <h3 id="installTitle">📱 Tambahkan ke Layar Utama</h3>
+    <div id="installSteps"></div>
+    <div class="mbtns" style="margin-top:4px">
+      <button class="bg" onclick="closeM('mInstall')">Mengerti ✓</button>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+
+<!-- ========== HOME ========== -->
+<div id="p-home" class="page active">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+    <div>
+      <div style="font-size:12px;color:var(--text3);font-weight:600">Selamat datang! 👋</div>
+      <div id="appTitle" style="font-family:'Nunito',sans-serif;font-size:22px;font-weight:900;color:var(--text)">Playground Tracker</div>
+    </div>
+    <div id="hdate" style="font-size:12px;color:var(--text3);font-weight:600"></div>
+  </div>
+
+  <div class="total-card">
+    <div class="tlabel">Running Total Hari Ini</div>
+    <div class="tamount" id="rtotal">Rp 0</div>
+  </div>
+
+  <div class="cust-card">
+    <div class="cavatar">🧒<div class="cbadge" id="cbadge">0</div></div>
+    <div class="cinfo">
+      <div class="clabel">Jumlah Tap</div>
+      <div class="ccount" id="ccount">0</div>
+    </div>
+    <button class="creset" onclick="confirmResetSession()">Reset</button>
+  </div>
+
+  <div class="money-btns">
+    <button class="mbtn g" onclick="addMoney(5000,this)">
+      <span class="mbl">Tap untuk tambah</span>
+      Rp 5.000
+      <span class="mbc" id="c5k">× 0</span>
+    </button>
+    <button class="mbtn o" onclick="addMoney(10000,this)">
+      <span class="mbl">Tap untuk tambah</span>
+      Rp 10.000
+      <span class="mbc" id="c10k">× 0</span>
+    </button>
+  </div>
+
+  <button class="cetak-btn" onclick="openCetak()">CETAK BILL</button>
+</div>
+
+<!-- ========== BILL ========== -->
+<div id="p-bill" class="page">
+  <div class="ptitle">Daily Bills</div>
+  <button class="elec-btn" onclick="openElecModal()" style="margin-bottom:16px">⚡ Bayar Listrik</button>
+  <div id="billContent"></div>
+</div>
+
+<!-- ========== CHART ========== -->
+<div id="p-chart" class="page">
+  <div class="ptitle">Daily Omzet Chart</div>
+  <div class="chart-box">
+    <canvas id="cvs"></canvas>
+    <div class="ctip" id="ctip"></div>
+  </div>
+  <div class="stats-card" id="statsCard"><div class="nodatamsg">Belum ada data. Mulai catat bill!</div></div>
+</div>
+
+<!-- ========== SETTINGS ========== -->
+<div id="p-settings" class="page">
+  <div class="ptitle">Settings</div>
+
+  <div class="ssec">
+    <h3>Nama Aplikasi</h3>
+    <div class="irow">
+      <input type="text" class="sinput" id="nameInput" placeholder="Nama App">
+      <button class="sbtn" onclick="saveName()">Simpan</button>
+    </div>
+  </div>
+
+  <div class="ssec">
+    <h3>Icon Aplikasi</h3>
+    <div class="irow">
+      <div class="ipreview" id="iconPrev">🎠</div>
+      <input type="file" accept="image/*" id="iconFile" style="display:none" onchange="handleIcon(this)">
+      <div class="sinput" style="cursor:pointer;display:flex;align-items:center;gap:8px" onclick="document.getElementById('iconFile').click()">📁 Upload Icon</div>
+      <button class="sbtn" onclick="saveIcon()">Simpan</button>
+    </div>
+  </div>
+
+  <div class="ssec">
+    <h3>Tema</h3>
+    <div class="trow">
+      <span class="tlbl2">🌙 Dark Mode</span>
+      <div class="toggle" id="themeToggle" onclick="toggleTheme()"></div>
+    </div>
+  </div>
+
+  <div class="ssec">
+    <h3>📲 Tambahkan ke Layar Utama</h3>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:12px">Pasang app ini di layar utama HP kamu agar bisa dibuka seperti aplikasi biasa — tanpa browser!</p>
+    <button class="ebtn" style="width:100%;background:linear-gradient(135deg,#0288D1,#4FC3F7);color:#fff;border-radius:var(--rs);padding:16px;font-size:14px;font-weight:700" onclick="_prompt ? _doNativeInstall() : showInstallGuide()">📲 Pasang ke HP</button>
+  </div>
+
+  <div class="ssec">
+    <h3>📋 Data Bill &amp; Pengeluaran</h3>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:12px">Export atau hapus data bill dan pengeluaran operasional. Data grafik <b>tidak ikut terhapus</b>.</p>
+    <div class="expbtns">
+      <button class="ebtn pdf" onclick="exportPDF()">📄 Export PDF</button>
+      <button class="ebtn xls" onclick="exportCSV()">📊 Export Excel</button>
+    </div>
+    <button class="rbtn" onclick="confirmReset()">🗑️ Reset Data Bill</button>
+  </div>
+
+  <div class="ssec">
+    <h3>📈 Data Grafik Chart</h3>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:12px">Data grafik tersimpan terpisah dan tidak ikut terhapus saat reset bill. Lihat atau hapus khusus data grafik di sini.</p>
+    <button class="ebtn" style="width:100%;background:linear-gradient(135deg,#7B1FA2,#AB47BC);color:#fff;border-radius:var(--rs);padding:16px;font-size:14px;font-weight:700;margin-bottom:10px" onclick="goToChart()">📈 Buka Grafik Chart</button>
+    <button class="rbtn" style="background:linear-gradient(135deg,#6D4C41,#4E342E);box-shadow:0 6px 20px rgba(109,76,65,.4)" onclick="confirmResetChart()">🗑️ Reset Data Grafik</button>
+  </div>
+
+  <div style="text-align:center;padding:20px 0;color:var(--text3);font-size:12px">Playground Tracker v1.0 • Made with ❤️</div>
+</div>
+
+<!-- ========== NAV ========== -->
+<nav>
+  <button class="nb active" onclick="goTo('home',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+    <span>Home</span><div class="ndot"></div>
+  </button>
+  <button class="nb" onclick="goTo('bill',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    <span>Bill</span><div class="ndot"></div>
+  </button>
+  <button class="nb" onclick="goTo('chart',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+    <span>Chart</span><div class="ndot"></div>
+  </button>
+  <button class="nb" onclick="goTo('settings',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    <span>Settings</span><div class="ndot"></div>
+  </button>
+</nav>
+</div><!-- end #app -->
+
+<!-- ========== MODALS ========== -->
+<div class="overlay" id="mCetak">
+  <div class="modal">
+    <h3>💳 Konfirmasi Bill</h3>
+    <div class="bdtl" id="billDtl"></div>
+    <div style="margin-bottom:16px">
+      <div style="font-size:13px;color:var(--text2);margin-bottom:10px;font-weight:600">Jumlah Customer:</div>
+      <div class="qwrap">
+        <button class="qbtn" onclick="chgQty(-1)">−</button>
+        <span id="billQty">1</span>
+        <button class="qbtn" onclick="chgQty(1)">+</button>
+      </div>
+    </div>
+    <div class="mbtns">
+      <button class="bc" onclick="closeM('mCetak')">Batal</button>
+      <button class="bg" onclick="saveBill()">Simpan ✓</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="mReset">
+  <div class="modal">
+    <h3>⚠️ Reset Data Bill</h3>
+    <p>Semua bill dan pengeluaran akan dihapus permanen. <b>Data grafik tidak terpengaruh</b> dan tetap tersimpan.</p>
+    <div class="mbtns">
+      <button class="bc" onclick="closeM('mReset')">Batal</button>
+      <button class="br" onclick="doReset()">Reset Semua</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="mResetChart">
+  <div class="modal">
+    <h3>⚠️ Reset Data Grafik</h3>
+    <p>Semua data historis grafik akan dihapus permanen. Data bill &amp; pengeluaran <b>tidak terpengaruh</b>.</p>
+    <div class="mbtns">
+      <button class="bc" onclick="closeM('mResetChart')">Batal</button>
+      <button class="br" onclick="doResetChart()">Reset Grafik</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="mSession">
+  <div class="modal">
+    <h3>Reset Sesi?</h3>
+    <p>Running total dan tap count akan direset tanpa menyimpan data.</p>
+    <div class="mbtns">
+      <button class="bc" onclick="closeM('mSession')">Batal</button>
+      <button class="br" onclick="doResetSession()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="mElec">
+  <div class="modal">
+    <h3>⚡ Bayar Listrik</h3>
+    <p>Masukkan nominal biaya listrik yang ingin dicatat.</p>
+    <div style="margin-bottom:20px">
+      <input type="number" class="sinput" id="elecInput" placeholder="Contoh: 20000" style="width:100%;font-size:16px" inputmode="numeric">
+    </div>
+    <div class="mbtns">
+      <button class="bc" onclick="closeM('mElec')">Batal</button>
+      <button class="bg" onclick="confirmElec()">OK ✓</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ========== SCRIPT ========== -->
+<script>
+'use strict';
+
+/* ─── DB ─── */
+const DB = {
+  get:(k,d=[])=>{ try{return JSON.parse(localStorage.getItem(k))??d}catch{return d} },
+  set:(k,v)=>{ try{localStorage.setItem(k,JSON.stringify(v))}catch(e){} }
+};
+
+/* ─── STATE ─── */
+let S = {
+  sess: { total:0, taps:0, c5k:0, c10k:0 },
+  bills:     DB.get('bills',[]),
+  expenses:  DB.get('expenses',[]),
+  chartData: DB.get('chartData',{}),
+  cfg:       DB.get('cfg',{ name:'Playground Tracker', dark:false, icon:null }),
+  qty: 1,
+  pendingIcon: null
+};
+
+/* ─── INIT ─── */
+function init(){
+  migrateBillsToChartData(); // migrasi data lama jika chartData kosong tapi bills ada
+  applyTheme();
+  applyName();
+  renderHome();
+  renderDate();
+  injectManifest();
+  registerSW();
+  setupInstall();
+  setupBeforeUnload();
+  document.getElementById('nameInput').value = S.cfg.name;
+  if(S.cfg.icon){
+    document.getElementById('iconPrev').innerHTML = `<img src="${S.cfg.icon}">`;
+  }
+}
+
+// Migrasi: jika pengguna sudah punya bills tapi chartData masih kosong, isi chartData dari bills
+function migrateBillsToChartData(){
+  if(Object.keys(S.chartData).length > 0) return; // sudah ada data grafik, skip
+  if(!S.bills.length) return; // tidak ada bills, skip
+  S.bills.forEach(b=>{
+    if(!S.chartData[b.date]) S.chartData[b.date]={ day:b.day, nominals:[], ts:b.ts };
+    S.chartData[b.date].nominals.push(b.nominal);
+    if(new Date(b.ts) > new Date(S.chartData[b.date].ts)) S.chartData[b.date].ts = b.ts;
+  });
+  DB.set('chartData', S.chartData);
+}
+
+/* ─── THEME & NAME ─── */
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', S.cfg.dark ? 'dark' : '');
+  document.getElementById('themeToggle').classList.toggle('on', S.cfg.dark);
+}
+function toggleTheme(){
+  S.cfg.dark = !S.cfg.dark;
+  DB.set('cfg', S.cfg);
+  applyTheme();
+}
+function applyName(){
+  const name = S.cfg.name || 'Playground Tracker';
+  document.title = name;
+  document.getElementById('appTitle').textContent = name;
+  // Update meta tags untuk PWA
+  const metaTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if(metaTitle) metaTitle.setAttribute('content', name);
+}
+function saveName(){
+  const v = document.getElementById('nameInput').value.trim() || 'Playground Tracker';
+  S.cfg.name = v; DB.set('cfg',S.cfg);
+  applyName();
+  injectManifest(); // Re-inject manifest dengan nama baru
+  showToast('✅ Nama disimpan!');
+}
+function handleIcon(inp){
+  const f = inp.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    S.pendingIcon = e.target.result;
+    document.getElementById('iconPrev').innerHTML = `<img src="${e.target.result}">`;
+  };
+  r.readAsDataURL(f);
+}
+function saveIcon(){
+  if(!S.pendingIcon){ showToast('Upload icon dulu!'); return; }
+  S.cfg.icon = S.pendingIcon; DB.set('cfg',S.cfg);
+  injectManifest(); // Re-inject manifest dengan icon baru
+  showToast('✅ Icon disimpan!');
+}
+
+/* ─── NAVIGATION ─── */
+function goToChart(){
+  const chartBtn = document.querySelectorAll('.nb')[2]; // tombol ke-3 (Chart)
+  goTo('chart', chartBtn);
+}
+function goTo(page, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('p-'+page).classList.add('active');
+  btn.classList.add('active');
+  if(page==='bill')  renderBill();
+  if(page==='chart') renderChart();
+}
+
+/* ─── HOME ─── */
+function renderDate(){
+  const d=new Date();
+  const days=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+  const months=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
+  document.getElementById('hdate').textContent=`${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]}`;
+}
+function renderHome(){
+  const el = document.getElementById('rtotal');
+  el.textContent = rp(S.sess.total);
+  el.classList.remove('bump'); void el.offsetWidth;
+  if(S.sess.total>0) el.classList.add('bump');
+  document.getElementById('ccount').textContent = S.sess.taps;
+  document.getElementById('cbadge').textContent = S.sess.taps;
+  document.getElementById('c5k').textContent  = `× ${S.sess.c5k}`;
+  document.getElementById('c10k').textContent = `× ${S.sess.c10k}`;
+}
+
+function addMoney(amt, btn){
+  S.sess.total += amt;
+  if(amt===5000) S.sess.c5k++; else S.sess.c10k++;
+  S.sess.taps = S.sess.c5k + S.sess.c10k;
+  renderHome();
+  // ripple
+  const r=document.createElement('span'); r.className='rip';
+  btn.appendChild(r); setTimeout(()=>r.remove(),650);
+}
+
+function addElec(amount){
+  const now=new Date();
+  S.expenses.push({ id:Date.now(), day:dayName(now), date:fmtDate(now), time:fmtTime(now), type:'Listrik', amount:amount });
+  DB.set('expenses',S.expenses);
+  showToast(`⚡ Biaya listrik ${rp(amount)} dicatat!`);
+}
+function openElecModal(){
+  document.getElementById('elecInput').value='';
+  openM('mElec');
+  setTimeout(()=>document.getElementById('elecInput').focus(),300);
+}
+function confirmElec(){
+  const val=parseInt(document.getElementById('elecInput').value);
+  if(!val||val<=0){ showToast('Masukkan nominal yang valid!'); return; }
+  closeM('mElec');
+  addElec(val);
+  renderBill();
+}
+
+function confirmResetSession(){
+  if(S.sess.total===0&&S.sess.taps===0) return;
+  openM('mSession');
+}
+function doResetSession(){
+  S.sess={total:0,taps:0,c5k:0,c10k:0}; S.qty=1;
+  renderHome(); closeM('mSession'); showToast('Sesi direset ✓');
+}
+
+/* ─── CETAK BILL ─── */
+function openCetak(){
+  if(S.sess.total===0){ showToast('Tap tombol nominal dulu!'); return; }
+  S.qty=1;
+  document.getElementById('billQty').textContent=1;
+  const now=new Date();
+  const omset = totalOmset()+S.sess.total;
+  document.getElementById('billDtl').innerHTML=`
+    <div class="bdr"><span class="l">Hari</span><span class="v">${dayName(now)}</span></div>
+    <div class="bdr"><span class="l">Tanggal</span><span class="v">${fmtDate(now)}</span></div>
+    <div class="bdr"><span class="l">Waktu</span><span class="v">${fmtTime(now)}</span></div>
+    <div class="bdr"><span class="l">Nominal</span><span class="v">${rp(S.sess.total)}</span></div>
+    <div class="bdr tot"><span class="l">Total Omset</span><span class="v">${rp(omset)}</span></div>`;
+  openM('mCetak');
+}
+function chgQty(d){ S.qty=Math.max(1,S.qty+d); document.getElementById('billQty').textContent=S.qty; }
+
+function saveBill(){
+  const now=new Date();
+  const bill={
+    id:Date.now(), no:S.bills.length+1,
+    day:dayName(now), date:fmtDate(now), time:fmtTime(now),
+    nominal:S.sess.total, customers:S.qty,
+    totalOmset:totalOmset()+S.sess.total,
+    ts:now.toISOString()
+  };
+  S.bills.push(bill); DB.set('bills',S.bills);
+  // Update chartData — snapshot omzet harian tersendiri agar tidak ikut terhapus
+  const dk = bill.date;
+  if(!S.chartData[dk]) S.chartData[dk]={ day:bill.day, nominals:[], ts:bill.ts };
+  S.chartData[dk].nominals.push(bill.nominal);
+  S.chartData[dk].ts = bill.ts;
+  DB.set('chartData', S.chartData);
+  S.sess={total:0,taps:0,c5k:0,c10k:0}; S.qty=1;
+  renderHome(); closeM('mCetak');
+  showToast(`✅ Bill ${rp(bill.nominal)} tersimpan! (${bill.customers} customer)`);
+}
+function totalOmset(){ return S.bills.reduce((s,b)=>s+b.nominal,0); }
+
+/* ─── BILL PAGE ─── */
+function renderBill(){
+  const el=document.getElementById('billContent');
+  if(!S.bills.length&&!S.expenses.length){
+    el.innerHTML=`<div class="empty"><div class="ei">📋</div><p>Belum ada bill.<br>Mulai input di halaman Home!</p></div>`;
+    return;
+  }
+  const grp={};
+  S.bills.forEach(b=>{ if(!grp[b.date])grp[b.date]=[]; grp[b.date].push(b); });
+  const dates=Object.keys(grp).sort((a,b)=>new Date(grp[b][0].ts)-new Date(grp[a][0].ts));
+  let h='';
+  dates.forEach(dt=>{
+    const arr=grp[dt], tot=arr.reduce((s,b)=>s+b.nominal,0);
+    h+=`<div class="dheader">${arr[0].day}, ${dt}</div>
+    <div class="twrap"><table>
+      <thead><tr><th>No</th><th>Hari</th><th>Tgl</th><th>Jam</th><th>Nominal</th><th>Cust</th><th>Total Omset</th></tr></thead>
+      <tbody>${arr.map((b,i)=>`<tr><td>${i+1}</td><td>${b.day}</td><td>${b.date}</td><td>${b.time}</td><td class="tdb">${rp(b.nominal)}</td><td>${b.customers}</td><td>${rp(b.totalOmset)}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <div class="omset-card">TOTAL OMSET (${dt}): ${rp(tot)}</div>`;
+  });
+  if(S.expenses.length){
+    const todayStr=fmtDate(new Date());
+    const todayExp=S.expenses.filter(e=>e.date===todayStr).reduce((s,e)=>s+e.amount,0);
+    h+=`<div class="stitle">Pengeluaran Operasional</div>
+    <div class="twrap"><table>
+      <thead><tr><th>No</th><th>Tgl</th><th>Jam</th><th>Jenis</th><th>Jumlah</th></tr></thead>
+      <tbody>${S.expenses.map((e,i)=>`<tr><td>${i+1}</td><td>${e.day} ${e.date}</td><td>${e.time}</td><td>${e.type}</td><td class="tdb">${rp(e.amount)}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <div class="exp-card">TOTAL PENGELUARAN (${todayStr}): ${rp(todayExp)}</div>`;
+  }
+  el.innerHTML=h;
+}
+
+/* ─── CHART PAGE ─── */
+function renderChart(){
+  const cvs=document.getElementById('cvs'), sc=document.getElementById('statsCard');
+  // Gunakan chartData (data tersendiri, tidak ikut terhapus saat reset reguler)
+  const cd = S.chartData;
+  if(!Object.keys(cd).length){
+    sc.innerHTML='<div class="nodatamsg">Belum ada data grafik.</div>';
+    const ctx=cvs.getContext('2d'); ctx.clearRect(0,0,cvs.width,cvs.height); return;
+  }
+  const labels=Object.keys(cd).sort((a,b)=>new Date(cd[a].ts)-new Date(cd[b].ts));
+  const data=labels.map(d=>{
+    const v=cd[d].nominals;
+    return { label:d, open:v[0], close:v[v.length-1], high:Math.max(...v), low:Math.min(...v), total:v.reduce((s,x)=>s+x,0) };
+  });
+  drawCandle(cvs,data);
+
+  const tots=data.map(d=>d.total);
+  const avg=tots.reduce((s,v)=>s+v,0)/tots.length;
+  const best=Math.max(...tots);
+  const bestD=data.find(d=>d.total===best);
+  const last2=data.slice(-2);
+  let gr=0; if(last2.length===2) gr=(last2[1].total-last2[0].total)/last2[0].total*100;
+  sc.innerHTML=`
+    <div class="srow"><span class="slbl">📈 Pertumbuhan Hari Ini</span><span class="sval ${gr>=0?'up':'dn'}">${gr>=0?'+':''}${gr.toFixed(1)}%</span></div>
+    <div class="srow"><span class="slbl">📊 Rata-rata Omzet</span><span class="sval">${rp(avg)}</span></div>
+    <div class="srow"><span class="slbl">🏆 Hari Terbaik</span><span class="sval">${bestD?.label||'-'} (${rp(best)})</span></div>
+    <div class="srow"><span class="slbl">💰 Total Omzet</span><span class="sval">${rp(tots.reduce((s,v)=>s+v,0))}</span></div>`;
+}
+
+function drawCandle(cvs, data){
+  const dpr=window.devicePixelRatio||1;
+  const W=cvs.parentElement.clientWidth-32, H=200;
+  cvs.width=W*dpr; cvs.height=H*dpr;
+  cvs.style.width=W+'px'; cvs.style.height=H+'px';
+  const ctx=cvs.getContext('2d'); ctx.scale(dpr,dpr); ctx.clearRect(0,0,W,H);
+  const dark=document.documentElement.getAttribute('data-theme')==='dark';
+  const gc=dark?'rgba(255,255,255,.07)':'rgba(0,0,0,.06)';
+  const tc=dark?'#7BA5C5':'#9BB5CC';
+  const pL=50,pR=16,pT=16,pB=36,cW=W-pL-pR,cH=H-pT-pB;
+  const all=data.flatMap(d=>[d.high,d.low]);
+  const mn=Math.min(...all)*.9, mx=Math.max(...all)*1.1;
+  const toY=v=>pT+cH-((v-mn)/(mx-mn))*cH;
+  const n=data.length, cw=Math.min(22,(cW/n)*.5);
+  const toX=i=>pL+(i+.5)*(cW/n);
+  ctx.strokeStyle=gc; ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const y=pT+(cH/4)*i;
+    ctx.beginPath(); ctx.moveTo(pL,y); ctx.lineTo(W-pR,y); ctx.stroke();
+    const v=mx-((mx-mn)/4)*i;
+    ctx.fillStyle=tc; ctx.font='10px DM Sans,sans-serif'; ctx.textAlign='right';
+    ctx.fillText(v>=1000?(v/1000).toFixed(0)+'K':v, pL-4, y+3);
+  }
+  data.forEach((d,i)=>{
+    const x=toX(i), up=d.close>=d.open, col=up?'#66BB6A':'#EF5350';
+    ctx.strokeStyle=col; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(x,toY(d.high)); ctx.lineTo(x,toY(d.low)); ctx.stroke();
+    const bt=toY(Math.max(d.open,d.close)), bb=toY(Math.min(d.open,d.close)), bh=Math.max(2,bb-bt);
+    ctx.fillStyle=col; ctx.beginPath(); ctx.roundRect(x-cw/2,bt,cw,bh,3); ctx.fill();
+    ctx.fillStyle=tc; ctx.font='9px DM Sans,sans-serif'; ctx.textAlign='center';
+    ctx.fillText(d.label.split('/').slice(0,2).join('/'), x, H-pB+16);
+  });
+  cvs.onclick=e=>{
+    const rect=cvs.getBoundingClientRect(), mx2=e.clientX-rect.left;
+    const idx=Math.floor((mx2-pL)/(cW/n));
+    if(idx>=0&&idx<data.length) showTip(data[idx], toX(idx), W);
+  };
+}
+
+function showTip(d,x,W){
+  const t=document.getElementById('ctip');
+  t.innerHTML=`<div class="ctt">📅 ${d.label}</div>
+    <div class="cr"><span>Open</span><span>${rp(d.open)}</span></div>
+    <div class="cr"><span>High</span><span>${rp(d.high)}</span></div>
+    <div class="cr"><span>Low</span><span>${rp(d.low)}</span></div>
+    <div class="cr"><span>Close</span><span>${rp(d.close)}</span></div>
+    <div class="cr"><span style="font-weight:700">Total</span><span style="font-weight:700;color:var(--primary-dark)">${rp(d.total)}</span></div>`;
+  t.style.left=Math.min(x,W-165)+'px'; t.style.top='20px';
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+/* ─── EXPORT ─── */
+function exportPDF(){
+  if(!S.bills.length){ showToast('Tidak ada data!'); return; }
+  showToast('⏳ Membuat file...');
+  setTimeout(()=>{
+    let txt=`PLAYGROUND TRACKER - LAPORAN BILL\nDibuat: ${new Date().toLocaleString('id-ID')}\n${'='.repeat(55)}\n\n`;
+    const grp={};
+    S.bills.forEach(b=>{ if(!grp[b.date])grp[b.date]=[]; grp[b.date].push(b); });
+    Object.keys(grp).sort().forEach(dt=>{
+      const arr=grp[dt], tot=arr.reduce((s,b)=>s+b.nominal,0);
+      txt+=`Tanggal: ${dt}\n`;
+      txt+=`No  Hari   Jam    Nominal         Cust  Total Omset\n`;
+      txt+=`${'-'.repeat(55)}\n`;
+      arr.forEach((b,i)=>{ txt+=`${String(i+1).padEnd(3)} ${b.day.padEnd(6)} ${b.time}  ${rp(b.nominal).padEnd(15)} ${String(b.customers).padEnd(5)} ${rp(b.totalOmset)}\n`; });
+      txt+=`\nTOTAL OMSET (${dt}): ${rp(tot)}\n\n`;
+    });
+    if(S.expenses.length){
+      txt+=`\nPENGELUARAN OPERASIONAL\n${'-'.repeat(55)}\n`;
+      S.expenses.forEach((e,i)=>{ txt+=`${i+1}. ${e.day} ${e.date} ${e.time} - ${e.type}: ${rp(e.amount)}\n`; });
+    }
+    dl(new Blob([txt],{type:'text/plain'}), `playground-${fmtDate(new Date()).replace(/\//g,'-')}.txt`);
+    showToast('✅ File diunduh!');
+  },400);
+}
+function exportCSV(){
+  if(!S.bills.length){ showToast('Tidak ada data!'); return; }
+  let csv='No,Hari,Tanggal,Jam,Nominal,Customer,Total Omset\n';
+  S.bills.forEach((b,i)=>{ csv+=`${i+1},${b.day},${b.date},${b.time},${b.nominal},${b.customers},${b.totalOmset}\n`; });
+  csv+='\n\nPengeluaran Operasional\nNo,Tanggal,Jam,Jenis,Jumlah\n';
+  S.expenses.forEach((e,i)=>{ csv+=`${i+1},${e.date},${e.time},${e.type},${e.amount}\n`; });
+  dl(new Blob([csv],{type:'text/csv;charset=utf-8;'}), `playground-${fmtDate(new Date()).replace(/\//g,'-')}.csv`);
+  showToast('✅ CSV diunduh! Buka dengan Excel');
+}
+function dl(blob,name){ const u=URL.createObjectURL(blob),a=document.createElement('a'); a.href=u; a.download=name; a.click(); URL.revokeObjectURL(u); }
+
+/* ─── RESET ─── */
+function confirmReset(){ openM('mReset'); }
+function doReset(){
+  S.bills=[]; S.expenses=[]; S.sess={total:0,taps:0,c5k:0,c10k:0}; S.qty=1;
+  DB.set('bills',[]); DB.set('expenses',[]);
+  // chartData TIDAK dihapus — punya reset sendiri
+  renderHome(); closeM('mReset'); showToast('🗑️ Data bill & pengeluaran dihapus');
+}
+
+function confirmResetChart(){ openM('mResetChart'); }
+function doResetChart(){
+  S.chartData={}; DB.set('chartData',{});
+  closeM('mResetChart'); showToast('🗑️ Data grafik dihapus');
+  renderChart();
+}
+
+/* ─── MODAL ─── */
+function openM(id){ document.getElementById(id).classList.add('show'); }
+function closeM(id){ document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('show'); }));
+
+/* ─── TOAST ─── */
+let _tt;
+function showToast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(_tt); _tt=setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+/* ─── UTILS ─── */
+function rp(n){ return 'Rp '+Number(n).toLocaleString('id-ID'); }
+function dayName(d){ return ['Min','Sen','Sel','Rab','Kam','Jum','Sab'][d.getDay()]; }
+function fmtDate(d){ return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`; }
+function fmtTime(d){ return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+
+/* ─── BEFORE UNLOAD ─── */
+function setupBeforeUnload(){
+  window.addEventListener('beforeunload',e=>{
+    if(S.sess.total>0){ e.preventDefault(); e.returnValue='Ada data yang belum disimpan!'; }
+  });
+}
+
+/* ─────────────────────────────────────────────
+   PWA MANIFEST — inject sebagai data URI
+   Ini cara yang benar untuk single HTML file
+   yang dihost di GitHub Pages (HTTPS)
+───────────────────────────────────────────── */
+function injectManifest(){
+  // Gunakan icon yang disimpan user, atau buat icon default
+  const ic = S.cfg.icon || makeIconBase64();
+
+  const manifest = {
+    name: S.cfg.name || 'Playground Tracker',
+    short_name: S.cfg.name ? S.cfg.name.split(' ')[0] : 'Playground',
+    description: 'Children Playground Financial Tracker',
+    start_url: location.href.split('?')[0],
+    scope: location.href.split('?')[0].replace(/[^/]*$/, '') || '/',
+    display: 'standalone',
+    orientation: 'portrait-primary',
+    background_color: '#F0F6FF',
+    theme_color: '#4FC3F7',
+    lang: 'id',
+    icons: [
+      { src: ic, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+      { src: ic, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+    ]
+  };
+
+  // Chrome 93+ TIDAK mendukung manifest dari data: URI
+  // Gunakan Blob URL — ini yang bekerja di Chrome modern
+  const json = JSON.stringify(manifest);
+  const blob = new Blob([json], {type: 'application/manifest+json'});
+  const oldHref = document.getElementById('manifest-link').href;
+  // Revoke URL lama agar tidak memory leak
+  if(oldHref && oldHref.startsWith('blob:')) URL.revokeObjectURL(oldHref);
+  document.getElementById('manifest-link').href = URL.createObjectURL(blob);
+}
+
+function makeIconBase64(){
+  // Buat icon 192x192 via canvas lalu convert ke PNG base64
+  const c = document.createElement('canvas');
+  c.width = c.height = 192;
+  const ctx = c.getContext('2d');
+  // Background biru
+  const grad = ctx.createLinearGradient(0,0,192,192);
+  grad.addColorStop(0,'#4FC3F7');
+  grad.addColorStop(1,'#0288D1');
+  ctx.fillStyle = grad;
+  const r=32;
+  ctx.beginPath();
+  ctx.moveTo(r,0); ctx.lineTo(192-r,0);
+  ctx.quadraticCurveTo(192,0,192,r);
+  ctx.lineTo(192,192-r); ctx.quadraticCurveTo(192,192,192-r,192);
+  ctx.lineTo(r,192); ctx.quadraticCurveTo(0,192,0,192-r);
+  ctx.lineTo(0,r); ctx.quadraticCurveTo(0,0,r,0);
+  ctx.fill();
+  // Emoji 🎠
+  ctx.font = '110px serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🎠', 96, 100);
+  return c.toDataURL('image/png');
+}
+
+/* ─────────────────────────────────────────────
+   SERVICE WORKER — via Blob URL (Chrome compatible)
+───────────────────────────────────────────── */
+
+function registerSW(){
+  if(!('serviceWorker' in navigator)) return;
+
+  // Untuk single HTML file, gunakan teknik inline SW via Blob
+  // yang di-serve dengan header MIME yang benar
+  // Chrome membutuhkan SW dengan MIME application/javascript dan same-origin
+  // Solusi: buat file SW mini sebagai blob lalu gunakan workaround scope
+  const swCode = [
+    "const CACHE='pg-v2';",
+    "self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.add(location.origin+location.pathname).catch(()=>{})));});",
+    "self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();});",
+    "self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request).then(c=>c||fetch(e.request).then(r=>{if(r&&r.status===200&&r.type==='basic'){const cl=r.clone();caches.open(CACHE).then(ch=>ch.put(e.request,cl));}return r;}).catch(()=>caches.match(location.origin+location.pathname))));});"
+  ].join('\n');
+
+  const blob = new Blob([swCode], {type:'text/javascript'});
+  const blobURL = URL.createObjectURL(blob);
+
+  // Chrome 68+ mendukung register SW dari blob URL jika ada header Service-Worker-Allowed
+  // Namun untuk GitHub Pages kita perlu scope trick
+  navigator.serviceWorker.register(blobURL, {scope: './'})
+    .then(reg => console.log('[PWA] SW registered, scope:', reg.scope))
+    .catch(() => {
+      // Fallback: daftarkan tanpa scope (scope = directory halaman)
+      navigator.serviceWorker.register(blobURL)
+        .then(r => console.log('[PWA] SW registered (no scope):', r.scope))
+        .catch(e2 => console.warn('[PWA] SW tidak bisa register:', e2.message));
+    });
+}
+
+/* ─── ADD TO HOME SCREEN ─── */
+let _prompt = null;
+
+function detectBrowser(){
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua);
+  const isSafari = /Safari/.test(ua) && !/Chrome/.test(ua);
+  const isChrome = /Chrome/.test(ua) && !isIOS;
+  const isFirefox = /Firefox/.test(ua);
+  const isSamsungBrowser = /SamsungBrowser/.test(ua);
+  if(isIOS && isSafari) return 'ios-safari';
+  if(isIOS) return 'ios-chrome';
+  if(isSamsungBrowser) return 'samsung';
+  if(isChrome) return 'android-chrome';
+  if(isFirefox) return 'firefox';
+  return 'other';
+}
+
+function showInstallGuide(){
+  const browser = detectBrowser();
+  const title = document.getElementById('installTitle');
+  const steps = document.getElementById('installSteps');
+
+  const stepStyle = 'display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;line-height:1.5';
+  const numStyle = 'background:var(--primary-dark);color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0;margin-top:1px';
+
+  const makeSteps = (arr) => arr.map((s,i)=>`<div style="${stepStyle}"><div style="${numStyle}">${i+1}</div><div>${s}</div></div>`).join('');
+
+  if(browser === 'ios-safari'){
+    title.textContent = '📱 Pasang di iPhone/iPad (Safari)';
+    steps.innerHTML = makeSteps([
+      'Buka halaman ini di <b>Safari</b>',
+      'Tap tombol <b>Bagikan</b> <span style="font-size:16px">⎋</span> di bawah layar',
+      'Gulir ke bawah, pilih <b>"Tambahkan ke Layar Utama"</b>',
+      'Ketuk <b>"Tambahkan"</b> di pojok kanan atas',
+      '✅ App sudah muncul di layar utama!'
+    ]);
+  } else if(browser === 'ios-chrome'){
+    title.textContent = '📱 Pasang di iPhone (Chrome)';
+    steps.innerHTML = makeSteps([
+      'Sebaiknya gunakan <b>Safari</b> untuk hasil terbaik di iPhone',
+      'Atau: tap ikon <b>titik tiga (⋯)</b> di pojok kanan bawah Chrome',
+      'Pilih <b>"Tambahkan ke Layar Utama"</b>',
+      'Tap <b>"Tambahkan"</b>',
+      '✅ App sudah terpasang!'
+    ]);
+  } else if(browser === 'samsung'){
+    title.textContent = '📱 Pasang di Samsung Internet';
+    steps.innerHTML = makeSteps([
+      'Tap ikon <b>menu (☰)</b> di pojok kanan bawah',
+      'Pilih <b>"Tambahkan ke Halaman"</b> atau <b>"Tambahkan pintasan"</b>',
+      'Pilih <b>"Layar Utama"</b>',
+      'Tap <b>"Tambahkan"</b>',
+      '✅ App sudah ada di layar utama!'
+    ]);
+  } else if(browser === 'android-chrome'){
+    title.textContent = '📱 Pasang di Android (Chrome)';
+    steps.innerHTML = makeSteps([
+      'Tap ikon <b>titik tiga (⋮)</b> di pojok kanan atas Chrome',
+      'Pilih <b>"Tambahkan ke layar utama"</b>',
+      'Ketuk <b>"Tambahkan"</b> pada popup konfirmasi',
+      '✅ App sudah ada di layar utama HP kamu!',
+      '<i style="color:var(--text3)">Tip: App akan terbuka tanpa address bar seperti aplikasi asli</i>'
+    ]);
+  } else {
+    title.textContent = '📱 Tambahkan ke Layar Utama';
+    steps.innerHTML = makeSteps([
+      'Buka <b>menu browser</b> kamu (biasanya ikon ⋮ atau ☰)',
+      'Cari opsi <b>"Tambahkan ke Layar Utama"</b> atau <b>"Install App"</b>',
+      'Konfirmasi dan ketuk <b>"Tambahkan"</b>',
+      '✅ App siap dipakai dari layar utama!',
+      '<i style="color:var(--text3)">Untuk hasil terbaik gunakan Chrome di Android atau Safari di iPhone</i>'
+    ]);
+  }
+
+  // Jika ada native install prompt tersedia, tambahkan opsi cepat
+  if(_prompt){
+    steps.innerHTML += `<div style="margin-top:12px;padding:12px;background:var(--surface2);border-radius:var(--rs);text-align:center">
+      <div style="font-size:12px;color:var(--text2);margin-bottom:8px">Atau install langsung sekarang:</div>
+      <button onclick="_doNativeInstall()" style="background:var(--primary-dark);color:#fff;border:none;border-radius:var(--rs);padding:10px 20px;font-weight:700;font-size:13px;cursor:pointer">⚡ Install Sekarang</button>
+    </div>`;
+  }
+
+  openM('mInstall');
+}
+
+async function _doNativeInstall(){
+  if(!_prompt) return;
+  closeM('mInstall');
+  _prompt.prompt();
+  const { outcome } = await _prompt.userChoice;
+  _prompt = null;
+  if(outcome==='accepted') showToast('🎉 App berhasil diinstall!');
+}
+
+function setupInstall(){
+  const banner = document.getElementById('ibanner');
+  const btn    = document.getElementById('ibtn');
+  const txt    = document.getElementById('ibannerText');
+
+  const isStandalone = () =>
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+
+  // Tangkap native install prompt SESEGERA MUNGKIN (sebelum timeout)
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    _prompt = e;
+    console.log('[PWA] Native install prompt tersedia ✅');
+
+    // Langsung tampilkan banner dengan label "Install" jika belum standalone
+    if(!isStandalone()){
+      txt.textContent = 'Pasang app ini di HP kamu!';
+      btn.textContent = '⚡ Install';
+      banner.classList.remove('hidden');
+    }
+  });
+
+  // Fallback: jika tidak ada native prompt (iOS/Firefox/dll), tampilkan banner panduan
+  setTimeout(()=>{
+    if(!isStandalone() && !_prompt){
+      txt.textContent = 'Tambahkan ke layar utama HP!';
+      btn.textContent = 'Cara';
+      banner.classList.remove('hidden');
+    }
+  }, 1500);
+
+  // Klik tombol banner
+  btn.addEventListener('click', async () => {
+    if(_prompt){
+      // Android Chrome: langsung trigger native install dialog
+      banner.classList.add('hidden');
+      _prompt.prompt();
+      const { outcome } = await _prompt.userChoice;
+      _prompt = null;
+      if(outcome === 'accepted'){
+        showToast('🎉 App berhasil diinstall!');
+      } else {
+        // User cancel — tampilkan lagi banner panduan manual
+        setTimeout(()=>{
+          if(!isStandalone()){
+            txt.textContent = 'Tambahkan ke layar utama HP!';
+            btn.textContent = 'Cara';
+            banner.classList.remove('hidden');
+          }
+        }, 2000);
+      }
+    } else {
+      // iOS / Samsung / lainnya — tampilkan panduan manual
+      showInstallGuide();
+    }
+  });
+
+  window.addEventListener('appinstalled', () => {
+    banner.classList.add('hidden');
+    _prompt = null;
+    showToast('✅ App sudah terpasang di layar utama!');
+  });
+}
+
+/* ─── START ─── */
+init();
+</script>
+</body>
+</html>
